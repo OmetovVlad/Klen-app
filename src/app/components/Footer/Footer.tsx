@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import s from "./footer.module.scss"
 import Link from "next/link";
 import LinkWithWrapper from "@/app/components/Link/Link";
@@ -14,6 +14,10 @@ import {useModalHandlers} from "@/app/hooks/useModalHandler";
 
 export default function Footer () {
   const { handleOpenModalBid, handleOpenModalTender } = useModalHandlers();
+  // Pages are prerendered and cached for a long time, so the year baked into the HTML can be old:
+  // take it again in the browser after hydration (no hydration mismatch, always the current year).
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  useEffect(() => setYear(new Date().getFullYear()), []);
 
   return (
     <>
@@ -51,6 +55,7 @@ export default function Footer () {
               </nav>
             </div>
 
+            {/* Формы заявок временно скрыты, пока не решены вопросы с персональными данными (152-ФЗ). Код форм и отправки рабочий: чтобы вернуть, раскомментировать блок. */}
             {/*<div className="col-12 col-md-6">*/}
             {/*  <Title title={"Давайте обсудим ваш проект"} as={"h2"}/>*/}
             {/*  <ul>*/}
@@ -68,7 +73,7 @@ export default function Footer () {
         <div className={`container ${s.footerEndLine}`}>
           <div className={`${s.row} row`}>
             <div className="col-12 col-md-6">
-              <span>ⓒ 2025</span>
+              <span>ⓒ {year}</span>
             </div>
 
             <div className="col-12 col-md-6">

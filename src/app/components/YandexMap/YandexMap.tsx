@@ -189,6 +189,7 @@ export default function YandexMap({info}: InfoProps) {
                 </div>
               </div>
 
+              {/* Формы заявок временно скрыты, пока не решены вопросы с персональными данными (152-ФЗ). Код форм и отправки рабочий: чтобы вернуть, раскомментировать блок и строки с buttonsRef и useModalHandlers выше. */}
               {/*<div className={s["contact-info__actions"]}>*/}
               {/*  {[*/}
               {/*    {*/}

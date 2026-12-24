@@ -112,7 +112,8 @@ export default function BuroClient({ main_screen, about_bureau, team_block }: Bu
           <div className={s.name_list}>
             <div className={s.title}>
               <h2>{teamTitle}</h2>
-              <p dangerouslySetInnerHTML={{ __html: teamDescription || '' }}></p>
+              {/* div, not p: the description is rich text with its own <p>, and <p> inside <p> broke hydration (React #418) */}
+              <div dangerouslySetInnerHTML={{ __html: teamDescription || '' }}></div>
             </div>
 
             <div className={s.name_list__wrapper} ref={nameListWrapperRef}>

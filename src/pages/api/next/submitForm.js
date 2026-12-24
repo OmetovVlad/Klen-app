@@ -2,11 +2,17 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
         try {
             const API_URL = process.env.NEXT_PUBLIC_API_URL;
+            const headers = {
+                'Content-Type': 'application/json',
+            };
+            // Pass the visitor's address on, otherwise MODX/FormIt records the Next.js server as the sender IP
+            const forwardedFor = req.headers['x-forwarded-for'] || req.socket?.remoteAddress;
+            if (forwardedFor) {
+                headers['X-Forwarded-For'] = String(forwardedFor);
+            }
             const response = await fetch(`${API_URL}/api/mail`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers,
                 body: JSON.stringify(req.body),
             });
 
@@ -15,6 +21,10 @@ export default async function handler(req, res) {
             }
 
             const responseData = await response.json();
+            // MODX reports some failures (e.g. an exception while sending) as HTTP 200 with success: false
+            if (!responseData || responseData.success !== true) {
+                throw new Error('Заявка не отправлена');
+            }
             res.status(200).json({ success: true, data: responseData });
         } catch (error) {
             console.error('Ошибка:', error);

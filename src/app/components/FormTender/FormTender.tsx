@@ -6,6 +6,7 @@ import ThankYou from "@/app/components/ThankYou/ThankYou";
 import {useModalStore} from "@/app/components/Modal/modalStore";
 import { InvisibleSmartCaptcha } from '@yandex/smart-captcha';
 import Link from "next/link"; // Импорт SmartCaptcha
+import {formatRuPhone} from "@/app/utils/phone";
 
 // Схема валидации с использованием Zod
 const schema = z.object({
@@ -59,24 +60,8 @@ export default function FormTender() {
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value.replace(/\D/g, '');
-
-    if (!value) {
-      setFormData(prev => ({ ...prev, phone: '' }));
-      return;
-    }
-
-    if (value.startsWith('8') || value.startsWith('7')) {
-      value = `7${value.slice(1)}`;
-    }
-
-    let formattedValue = '+7';
-    if (value.length > 1) formattedValue += ` (${value.slice(1, 4)}`;
-    if (value.length > 4) formattedValue += `) ${value.slice(4, 7)}`;
-    if (value.length > 7) formattedValue += `-${value.slice(7, 9)}`;
-    if (value.length > 9) formattedValue += `-${value.slice(9, 11)}`;
-
-    setFormData(prev => ({ ...prev, phone: formattedValue }));
+    const phone = formatRuPhone(e.target.value);
+    setFormData(prev => ({ ...prev, phone }));
   };
 
   const validateForm = async () => {
@@ -87,7 +72,7 @@ export default function FormTender() {
     } catch (error) {
       if (error instanceof z.ZodError) {
         const newErrors: typeof errors = {};
-        error.errors.forEach(err => {
+        error.issues.forEach(err => {
           const path = err.path[0] as keyof FormData;
           newErrors[path] = err.message;
         });
