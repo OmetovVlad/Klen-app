@@ -13,6 +13,8 @@ export async function createMetadate(data: any, dataParam?: string | string[]): 
   return {
     title: seo?.title,
     description: seo?.description,
+    // Focus keywords из MODX (SEO Suite). Если поле пустое, тег не выводится
+    keywords: seo?.keywords || undefined,
     // Добавляет вот такой мета тег <meta name="format-detection" content="telephone=no">
     other: {
       "format-detection": "telephone=no",
