@@ -1,0 +1,66 @@
+# Любой коммит в main: проверка сборки, затем выкладка на abklen.ru.
+# Pull request в main: только проверка сборки, без выкладки.
+# Откат: Actions -> запуск нужного старого коммита -> Re-run all jobs.
+name: Проверка и выкладка
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Проверка сборки
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://abklen.ru
+          NEXT_TELEMETRY_DISABLED: 1
+
+  deploy:
+    name: Выкладка на сервер
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.repository == 'OmetovVlad/Klen-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Выкладки идут по одной, начатая не прерывается
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      # Ключ на сервере умеет только одно: выложить коммит, который уже есть в main.
+      # Сборку, проверку страниц, переключение и откат делает сервер.
+      - name: Выложить на abklen.ru
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::Не задан секрет DEPLOY_SSH_KEY (Settings -> Secrets and variables -> Actions)"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/key"
+          echo '152.228.121.219 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOZu0I4ifZYBrQb792DhTZBZYE2YMXg6BIc2z9+Iu1G3' > "$RUNNER_TEMP/known_hosts"
+          ssh -T -i "$RUNNER_TEMP/key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=30 -o ServerAliveInterval=20 -o ServerAliveCountMax=15 \
+            front-deploy@152.228.121.219 "$GITHUB_SHA"
+      - name: Сайт отвечает снаружи
+        run: |
+          curl -fsS -o /dev/null -w 'abklen.ru: %{http_code}\n' --retry 5 --retry-delay 3 --retry-all-errors https://abklen.ru/
