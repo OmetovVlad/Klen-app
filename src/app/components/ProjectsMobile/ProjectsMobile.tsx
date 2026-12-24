@@ -130,7 +130,7 @@ export default function ProjectsMobile({
           {slides.map((item: Slide, i: number) => (
             <SwiperSlide className={s.slider__slide} key={i}>
               <Link
-                href={`/services/${item.alias}`}
+                href={`/projects/${item.alias}`}
                 className={""}
                 prefetch={true}
                 onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
